@@ -337,6 +337,11 @@ end
 always @(posedge vic_clk_dot4x)
   last_bus <= bus;
 
+// a CPU write to $0000/$0001: the 6510 keeps the byte in its port and does not
+// drive the data bus, but RAM is still selected and written, with what the bus
+// holds from phi1 (the VIC-II's fetch)
+wire cpu_port_wr = cpu_we && cpu_addr[15:1] == 15'd0;
+
 always @(*) begin
   bus = last_bus;
 
@@ -344,8 +349,10 @@ always @(*) begin
     /* no-op */
   end else if (reu_dma_we && reu_dma_active && vic_aec)
     bus = reu_dout;
-  else if (cpu_we && !reu_dma_active && vic_aec)
-    bus = cpu_dout;
+  else if (cpu_we && !reu_dma_active && vic_aec) begin
+    if (!cpu_port_wr)
+      bus = cpu_dout;
+  end
   else if (rom_basic_select)
     bus = rom_basic_dout;
   else if (rom_kernal_select)
@@ -399,7 +406,7 @@ always @(*) begin
   end else begin
     bus_addr = cpu_addr;
     bus_we   = cpu_we;
-    ram_din  = cpu_dout;
+    ram_din  = cpu_port_wr ? last_bus : cpu_dout;
   end
 
   cpu_din  = bus;
