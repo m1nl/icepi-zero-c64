@@ -80,6 +80,7 @@ always @(posedge clk) begin
     update <= 1;
 
   if (reset) begin
+    save_track_r  <= 0;
     track_current <= 0;
     update        <= 1;
 

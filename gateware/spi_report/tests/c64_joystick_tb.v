@@ -7,6 +7,7 @@ module c64_joystick_tb;
   reg [9:0] companion_a = 0, companion_b = 0;
   c64_top dut (
     .clk(clk), .rst(rst), .joya(joya), .joyb(joyb),
+    .flags(16'h0000),  // Disable 1351 mouse input while testing joystick sources.
     .companion_joy_a(companion_a), .companion_joy_b(companion_b)
   );
   integer bit_index;

@@ -300,6 +300,7 @@ assign cpu_rdy = vic_ba && !cpu_paused && !reu_dma_active;
 wire [8:0] sid_addr;
 wire [7:0] sid_din;
 wire [7:0] sid_dout;
+wire [7:0] sid_dout_raw;
 wire       sid_cen;
 wire       sid_we;
 wire       sid_model     = flags[1];
@@ -320,7 +321,7 @@ c64_redip_sid c64_redip_sid_0 (
   .we                  (sid_we),
   .addr                (sid_addr),
   .din                 (sid_din),
-  .dout                (sid_dout),
+  .dout                (sid_dout_raw),
   .audio_sample_en     (vic_audio_sample_en),
   .audio_sample_word_0 (sid_audio_sample_word_0),
   .audio_sample_word_1 (sid_audio_sample_word_1),
@@ -469,9 +470,39 @@ always @(posedge clk) begin
   end
 end
 
+// 1351 mouse on joystick A, following the existing port swap.
+wire              mouse_1351 = flags[15];
+wire              mouse_report;
+wire        [2:0] mouse_btn;
+wire signed [7:0] mouse_dx;
+wire signed [7:0] mouse_dy;
+reg         [5:0] mouse_x;
+reg         [5:0] mouse_y;
+
+always @(posedge clk) begin
+  if (cpu_reset || !mouse_1351) begin
+    mouse_x <= 6'd0;
+    mouse_y <= 6'd0;
+  end else if (mouse_report) begin
+    mouse_x <= mouse_x + mouse_dx[5:0];
+    mouse_y <= mouse_y - mouse_dy[5:0];  // USB Y increases downwards.
+  end
+end
+
+// Match c64_keyboard's CIA1 port selection. Leave SID 2 reads untouched.
+wire [7:0] cia1_pa_od = ~cia1_ddra | cia1_pa_out;
+wire mouse_selected = flags[7] ? cia1_pa_od[7] : cia1_pa_od[6];
+wire mouse_read = mouse_1351 && mouse_selected && !sid_cen && !sid_we && !sid_addr[8] && !sid_addr[5];
+
+assign sid_dout = (mouse_read && sid_addr[4:0] == 5'h19) ? {1'b0, mouse_x, 1'b0} :
+                  (mouse_read && sid_addr[4:0] == 5'h1a) ? {1'b0, mouse_y, 1'b0} : sid_dout_raw;
+
+// Left button is Fire, right button is Up.
+wire [9:0] mouse_joy = mouse_1351 ? {5'b0, mouse_btn[0], 3'b0, mouse_btn[1]} : 10'b0;
+
 // GPIOs are ordered UDLRAB like the USB gamepad signals below.
 // Combine external contacts with USB gamepads before existing joystick routing.
-assign joy_a = usb_joy_a | companion_joy_a | {4'b0000, ~joya_sync};
+assign joy_a = usb_joy_a | companion_joy_a | {4'b0000, ~joya_sync} | mouse_joy;
 assign joy_b = usb_joy_b | companion_joy_b | {4'b0000, ~joyb_sync};
 
 wire       hid_key_report;
@@ -700,7 +731,9 @@ assign usb_dp_0 = usb_oe_bus[0] ? usb_dp_o_bus[0] : 1'bz;
 assign usb_dn_1 = usb_oe_bus[1] ? usb_dm_o_bus[1] : 1'bz;
 assign usb_dp_1 = usb_oe_bus[1] ? usb_dp_o_bus[1] : 1'bz;
 
-usb_hid_host_dual usb_hid_host_dual_0 (
+usb_hid_host_dual #(
+  .MOUSE_SUPPORT(1)
+) usb_hid_host_dual_0 (
   .clk           (clk),
   .reset         (rst || vic_reset_req),
   .usb_clk       (usb_clk),
@@ -742,10 +775,10 @@ usb_hid_host_dual usb_hid_host_dual_0 (
   .key_3         (hid_key_3),
   .key_4         (hid_key_4),
   .key_5         (hid_key_5),
-  .mouse_report  (),
-  .mouse_btn     (),
-  .mouse_dx      (),
-  .mouse_dy      ()
+  .mouse_report  (mouse_report),
+  .mouse_btn     (mouse_btn),
+  .mouse_dx      (mouse_dx),
+  .mouse_dy      (mouse_dy)
 );
 
 assign hid_key_mask = {hid_key_0 != 0, hid_key_1 != 0, hid_key_2 != 0, hid_key_3 != 0, hid_key_4 != 0, hid_key_5 != 0};

@@ -212,6 +212,7 @@ end
 
 always @(posedge clk) begin
   if (reset) begin
+    save_track     <= 0;
     track          <= 0;
     track_modified <= 0;
 

@@ -81,9 +81,11 @@ The system I2C peripheral and GPIO2/GPIO3 pin resource
 are commented out for now.
 
 `firmware/spi_hid.c` drains the ring on `SPI_REPORT_INTERRUPT`. The companion's
-keyboard format from `src/ps2helper.c` is `01 01 legacy-event full-HID-usage`,
-followed by an already translated PS/2 Set-2 sequence. Firmware strips the four
-header bytes and queues complete key events for foreground processing.
+keyboard format from `src/hid.c` is `01 01 event`, followed directly by the
+PS/2 Set 2 sequence from `src/ps2helper.c`. Bit 7 of the event marks a release.
+The low seven bits give the HID usage, with codes `0x68`–`0x6f` representing
+modifier indices 0–7. Firmware strips the three header bytes and queues
+complete key events for foreground processing.
 With the overlay closed, regular keys and modifiers go to the existing C64
 PS/2 interface. With the overlay open, HID usages go through the same console
 input processing as USB HID, including shifted text, arrows, function keys,
@@ -119,13 +121,13 @@ these waits. Foreground also finishes reports whose CS rose after their last
 byte interrupt. A software queue holds up to 31 complete PS/2 sequences.
 
 The hardware ring remains eight bytes: IRQs must drain it before the producer
-overwrites unread bytes, including during 10-byte Print Screen break and
-12-byte Pause packets. Overwritten, truncated, and excessive packets are
+overwrites unread bytes, including during 9-byte Print Screen break and
+11-byte Pause packets. Overwritten, truncated, and excessive packets are
 discarded, and reception resumes at a marked packet start. A full software
 queue drops whole sequences. This interface has no flow control.
 
-Rebuild the gateware and firmware together: firmware now needs the metadata
-words as well as the SPI CSR and interrupt definitions in generated headers.
+Only the firmware needs rebuilding for the three-byte keyboard header if the
+gateware already provides the FIFO metadata, SPI CSR, and interrupt described above.
 The firmware's power command reports I2C disabled when built for this target.
 
 Serial debugging is disabled by default. With `SPI_HID_DEBUG=1`, startup prints the
@@ -134,9 +136,9 @@ prints complete raw reports before filtering them for PS/2 forwarding, including
 mouse, joystick, unsupported, and malformed keyboard reports. Example:
 
 ```text
-[spi] report len=5: 01 01 04 04 1c
-[spi] report len=6: 01 01 84 04 f0 1c
-[spi] status=00 bytes=11 level=0 overruns=0 irq=2 dropped=0 log_lost=0 mask=0000000f pending=00000000
+[spi] report len=4: 01 01 04 1c
+[spi] report len=5: 01 01 84 f0 1c
+[spi] status=00 bytes=9 level=0 overruns=0 irq=2 dropped=0 log_lost=0 mask=0000000f pending=00000000
 ```
 
 With the target's uptime timer, a status line prints once per second even when

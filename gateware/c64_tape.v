@@ -84,7 +84,7 @@ reg [23:0] wave_len;
 reg [23:0] wave_len_next;
 reg        wave_len_next_valid;
 
-reg [1:0] wave_24bits_len;
+(* fsm_encoding = "none" *) reg [1:0] wave_24bits_len;
 
 reg [7:0] header_bytes;
 

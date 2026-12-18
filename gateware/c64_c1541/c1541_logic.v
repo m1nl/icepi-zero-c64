@@ -125,6 +125,9 @@ end
 
 generate
   if (CPU_MODEL) begin : CPU_6502
+    wire [16:0] cpu_addr;
+    assign cpu_a = cpu_addr[15:0];
+
     proc_core cpu (
       .clock(clk),
       .clock_en(ph2_f),
@@ -133,7 +136,7 @@ generate
       .irq_n(cpu_irq_n),
       .nmi_n(1'b1),
       .so_n(cpu_so_n),
-      .addr_out(cpu_a),
+      .addr_out(cpu_addr),
       .data_in(cpu_di),
       .data_out(cpu_do),
       .read_write_n(cpu_rwn),

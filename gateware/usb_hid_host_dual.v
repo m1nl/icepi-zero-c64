@@ -76,139 +76,82 @@ module usb_hid_host_dual #(
   output wire signed [7:0] mouse_dy
 );
 
-wire       game_l_i [0:1];
-wire       game_r_i [0:1];
-wire       game_u_i [0:1];
-wire       game_d_i [0:1];
-wire       game_a_i [0:1];
-wire       game_b_i [0:1];
-wire       game_x_i [0:1];
-wire       game_y_i [0:1];
-wire       game_sel_i [0:1];
-wire       game_sta_i [0:1];
+wire [1:0] game_l_i;
+wire [1:0] game_r_i;
+wire [1:0] game_u_i;
+wire [1:0] game_d_i;
+wire [1:0] game_a_i;
+wire [1:0] game_b_i;
+wire [1:0] game_x_i;
+wire [1:0] game_y_i;
+wire [1:0] game_sel_i;
+wire [1:0] game_sta_i;
 wire [3:0] game_extra_i [0:1];
 
-wire [7:0] key_modifiers_i [0:1];
-wire [7:0] key_0_i [0:1];
-wire [7:0] key_1_i [0:1];
-wire [7:0] key_2_i [0:1];
-wire [7:0] key_3_i [0:1];
-wire [7:0] key_4_i [0:1];
-wire [7:0] key_5_i [0:1];
+wire [7:0] key_modifiers_i;
+wire [7:0] key_0_i;
+wire [7:0] key_1_i;
+wire [7:0] key_2_i;
+wire [7:0] key_3_i;
+wire [7:0] key_4_i;
+wire [7:0] key_5_i;
 
-wire [2:0] mouse_btn_i [0:1];
-wire [7:0] mouse_dx_i [0:1];
-wire [7:0] mouse_dy_i [0:1];
+wire [2:0] mouse_btn_i;
+wire [7:0] mouse_dx_i;
+wire [7:0] mouse_dy_i;
 
-wire [63:0] hid_regs_i  [0:1];
-wire [1:0]  typ_i       [0:1];
-
-wire [9:0] rom_addr_i [0:1];
-wire [3:0] rom_dout_i [0:1];
-wire       rom_en_i   [0:1];
-
-wire connerr_i     [0:1];
-wire full_report_i [0:1];
-wire busy_i        [0:1];
+wire [1:0] typ_i;
+wire [1:0] port_connected;
+wire [1:0] connerr_i;
+wire       full_report_i;
+wire       report_port;
 
 usb_hid_host #(
+  .PORTS(2),
+  .MEMORY_FILE("../rom/usb_hid_host_rom.mem"),
   .FULL_SPEED(FULL_SPEED),
   .MOUSE_SUPPORT(MOUSE_SUPPORT)
 ) usb_hid_host_0 (
   .clk(usb_clk),
   .reset(usb_rst),
-  .cs(1),
-  .usb_dm_i(usb_dm_i[0]),
-  .usb_dp_i(usb_dp_i[0]),
-  .usb_dm_o(usb_dm_o[0]),
-  .usb_dp_o(usb_dp_o[0]),
-  .usb_oe(usb_oe[0]),
-  .typ(typ_i[0]),
-  .rom_addr(rom_addr_i[0]),
-  .rom_dout(rom_dout_i[0]),
-  .rom_en(rom_en_i[0]),
-  .connerr(connerr_i[0]),
-  .busy(busy_i[0]),
-  .full_report(full_report_i[0]),
+  .usb_dm_i(usb_dm_i),
+  .usb_dp_i(usb_dp_i),
+  .usb_dm_o(usb_dm_o),
+  .usb_dp_o(usb_dp_o),
+  .usb_oe(usb_oe),
+  .typ(typ_i),
+  .report_port(report_port),
+  .port_connected(port_connected),
+  .connerr(connerr_i),
+  .full_report(full_report_i),
   .dbg_hid_report(),
-  .dbg_hid_regs(),
-  .game_l(game_l_i[0]),
-  .game_r(game_r_i[0]),
-  .game_u(game_u_i[0]),
-  .game_d(game_d_i[0]),
-  .game_a(game_a_i[0]),
-  .game_b(game_b_i[0]),
-  .game_x(game_x_i[0]),
-  .game_y(game_y_i[0]),
-  .game_sel(game_sel_i[0]),
-  .game_sta(game_sta_i[0]),
-  .game_extra(game_extra_i[0]),
-  .key_modifiers(key_modifiers_i[0]),
-  .key_5(key_5_i[0]),
-  .key_4(key_4_i[0]),
-  .key_3(key_3_i[0]),
-  .key_2(key_2_i[0]),
-  .key_1(key_1_i[0]),
-  .key_0(key_0_i[0]),
-  .mouse_btn(mouse_btn_i[0]),
-  .mouse_dx(mouse_dx_i[0]),
-  .mouse_dy(mouse_dy_i[0])
-);
-
-usb_hid_host #(
-  .FULL_SPEED(FULL_SPEED),
-  .MOUSE_SUPPORT(MOUSE_SUPPORT)
-) usb_hid_host_1 (
-  .clk(usb_clk),
-  .reset(usb_rst),
-  .cs(1),
-  .usb_dm_i(usb_dm_i[1]),
-  .usb_dp_i(usb_dp_i[1]),
-  .usb_dm_o(usb_dm_o[1]),
-  .usb_dp_o(usb_dp_o[1]),
-  .usb_oe(usb_oe[1]),
-  .typ(typ_i[1]),
-  .rom_addr(rom_addr_i[1]),
-  .rom_dout(rom_dout_i[1]),
-  .rom_en(rom_en_i[1]),
-  .connerr(connerr_i[1]),
-  .busy(busy_i[1]),
-  .full_report(full_report_i[1]),
-  .dbg_hid_report(),
-  .dbg_hid_regs(),
-  .game_l(game_l_i[1]),
-  .game_r(game_r_i[1]),
-  .game_u(game_u_i[1]),
-  .game_d(game_d_i[1]),
-  .game_a(game_a_i[1]),
-  .game_b(game_b_i[1]),
-  .game_x(game_x_i[1]),
-  .game_y(game_y_i[1]),
-  .game_sel(game_sel_i[1]),
-  .game_sta(game_sta_i[1]),
-  .game_extra(game_extra_i[1]),
-  .key_modifiers(key_modifiers_i[1]),
-  .key_5(key_5_i[1]),
-  .key_4(key_4_i[1]),
-  .key_3(key_3_i[1]),
-  .key_2(key_2_i[1]),
-  .key_1(key_1_i[1]),
-  .key_0(key_0_i[1]),
-  .mouse_btn(mouse_btn_i[1]),
-  .mouse_dx(mouse_dx_i[1]),
-  .mouse_dy(mouse_dy_i[1])
-);
-
-usb_hid_host_dual_rom #(
-  .MEMORY_FILE("../rom/usb_hid_host_rom.mem")
-) usb_hid_host_dual_rom_0 (
-  .clk(usb_clk),
-  .ena(rom_en_i[0]),
-  .addra(rom_addr_i[0]),
-  .douta(rom_dout_i[0]),
-  .enb(rom_en_i[1]),
-  .addrb(rom_addr_i[1]),
-  .doutb(rom_dout_i[1])
+  .game_l(game_l_i),
+  .game_r(game_r_i),
+  .game_u(game_u_i),
+  .game_d(game_d_i),
+  .game_a(game_a_i),
+  .game_b(game_b_i),
+  .game_x(game_x_i),
+  .game_y(game_y_i),
+  .game_sel(game_sel_i),
+  .game_sta(game_sta_i),
+  .game_extra({game_extra_i[1], game_extra_i[0]}),
+  .key_modifiers(key_modifiers_i),
+  .key_5(key_5_i),
+  .key_4(key_4_i),
+  .key_3(key_3_i),
+  .key_2(key_2_i),
+  .key_1(key_1_i),
+  .key_0(key_0_i),
+  .mouse_btn(mouse_btn_i),
+  .mouse_dx(mouse_dx_i),
+  .mouse_dy(mouse_dy_i),
+  .rom_b_addr(11'b0),
+  .rom_b_din(8'b0),
+  .rom_b_dout(),
+  .rom_b_en(1'b0),
+  .rom_b_we(1'b0),
+  .rom_b_clk(1'b0)
 );
 
 cdc_sync #(
@@ -216,8 +159,8 @@ cdc_sync #(
 ) cdc_sync_0 (
   .clk_dst(clk),
   .rst_dst(reset),
-  .in({(typ_i[0] != 2'b00), (typ_i[1] != 2'b00)}),
-  .out({connected_0, connected_1})
+  .in(port_connected),
+  .out({connected_1, connected_0})
 );
 
 cdc_pulse cdc_pulse_0 (
@@ -238,6 +181,17 @@ cdc_pulse cdc_pulse_1 (
   .out(connerr_1)
 );
 
+// The host also clears gamepad state on disconnect without a report.
+reg [1:0] connected_d;
+always @(posedge usb_clk)
+  if (usb_rst)
+    connected_d <= 2'b00;
+  else
+    connected_d <= port_connected;
+
+wire [1:0] game_report = (connected_d & ~port_connected) |
+                         ((full_report_i && typ_i == 2'd3) ? (2'b01 << report_port) : 2'b00);
+
 wire game_report_busy_0;
 reg game_report_src_send_0;
 
@@ -247,7 +201,7 @@ always @(posedge usb_clk)
   if (usb_rst) begin
     game_report_src_send_0 <= 0;
     full_game_report_strobe_0 <= 0;
-  end else if (full_report_i[0]) begin
+  end else if (game_report[0]) begin
     full_game_report_strobe_0 <= 1;
   end else if (!game_report_src_send_0 && !game_report_busy_0) begin
     game_report_src_send_0 <= full_game_report_strobe_0;
@@ -282,7 +236,7 @@ always @(posedge usb_clk)
   if (usb_rst) begin
     game_report_src_send_1 <= 0;
     full_game_report_strobe_1 <= 0;
-  end else if (full_report_i[1]) begin
+  end else if (game_report[1]) begin
     full_game_report_strobe_1 <= 1;
   end else if (!game_report_src_send_1 && !game_report_busy_1) begin
     game_report_src_send_1 <= full_game_report_strobe_1;
@@ -308,11 +262,6 @@ cdc_handshake #(
   .ack_in(1'b0)
 );
 
-wire key_device_num;
-
-assign key_device_num = typ_i[0] == 1 ? 0 :
-                        typ_i[1] == 1 ? 1 : 0;
-
 wire key_report_busy;
 reg key_report_src_send;
 
@@ -322,7 +271,7 @@ always @(posedge usb_clk)
   if (usb_rst) begin
     key_report_src_send <= 0;
     full_key_report_strobe <= 0;
-  end else if (full_report_i[key_device_num]) begin
+  end else if (full_report_i && typ_i == 2'd1) begin
     full_key_report_strobe <= 1;
   end else if (!key_report_src_send && !key_report_busy) begin
     key_report_src_send <= full_key_report_strobe;
@@ -336,8 +285,8 @@ cdc_handshake #(
 ) cdc_handshake_2 (
   .clk_src(usb_clk),
   .rst_src(usb_rst),
-  .data_in({key_modifiers_i[key_device_num], key_0_i[key_device_num],
-    key_1_i[key_device_num], key_2_i[key_device_num], key_3_i[key_device_num], key_4_i[key_device_num], key_5_i[key_device_num]}),
+  .data_in({key_modifiers_i, key_0_i,
+    key_1_i, key_2_i, key_3_i, key_4_i, key_5_i}),
   .send(key_report_src_send),
   .busy(key_report_busy),
   .clk_dst(clk),
@@ -349,11 +298,6 @@ cdc_handshake #(
 
 generate
   if (MOUSE_SUPPORT) begin
-    wire mouse_device_num;
-
-    assign mouse_device_num = typ_i[0] == 2 ? 0 :
-                              typ_i[1] == 2 ? 1 : 0;
-
     wire mouse_report_busy;
     reg mouse_report_src_send;
 
@@ -363,7 +307,7 @@ generate
       if (usb_rst) begin
         mouse_report_src_send <= 0;
         full_mouse_report_strobe <= 1;
-      end else if (full_report_i[mouse_device_num]) begin
+      end else if (full_report_i && typ_i == 2'd2) begin
         full_mouse_report_strobe <= 1;
       end else if (!mouse_report_src_send && !mouse_report_busy) begin
         mouse_report_src_send <= full_mouse_report_strobe;
@@ -377,8 +321,8 @@ generate
     ) cdc_handshake_3 (
       .clk_src(usb_clk),
       .rst_src(usb_rst),
-      .data_in({mouse_btn_i[mouse_device_num], mouse_dx_i[mouse_device_num],
-        mouse_dy_i[mouse_device_num]}),
+      .data_in({mouse_btn_i, mouse_dx_i,
+        mouse_dy_i}),
       .send(mouse_report_src_send),
       .busy(mouse_report_busy),
       .clk_dst(clk),
