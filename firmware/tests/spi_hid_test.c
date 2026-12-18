@@ -15,6 +15,7 @@ static uint32_t status;
 static unsigned int mask = ~0u;
 static uint8_t transmitted[256];
 static unsigned int tx_count;
+static int received_event, received_usage;
 static uint32_t joy_state[2], joy_writes[2];
 #include "spi_hid.c"
 
@@ -55,8 +56,8 @@ uint64_t timer0_uptime_cycles_read(void) {
 }
 
 static void send_key(uint8_t event, uint8_t usage, const uint8_t *ps2, uint8_t length) {
-    (void)event;
-    (void)usage;
+    received_event = event;
+    received_usage = usage;
     for (uint8_t i = 0; i < length; i++)
         transmitted[tx_count++] = ps2[i];
 }
@@ -82,6 +83,7 @@ static void packet(const uint8_t *data, unsigned int length, int interrupt) {
     status = 0;
 }
 static void expect(const uint8_t *data, unsigned int length) {
+    received_event = received_usage = -1;
     spi_hid_service(send_key);
     assert(tx_count == length);
     if (length)
@@ -106,50 +108,62 @@ static void reset(void) {
 int main(void) {
     reset();
     // Real-device regression: whole Space packets arrive before IRQ service.
-    // Byte loads at offsets 0..4 used to turn this into 01 00 00 00 29.
-    const uint8_t space_make[] = {1, 1, 0x2c, 0x2c, 0x29};
-    const uint8_t space_break[] = {1, 1, 0xac, 0x2c, 0xf0, 0x29};
+    // Byte loads at offsets 0..3 would turn the make into 01 00 00 00.
+    const uint8_t space_make[] = {1, 1, 0x2c, 0x29};
+    const uint8_t space_break[] = {1, 1, 0xac, 0xf0, 0x29};
     packet(space_make, sizeof(space_make), 0); EXPECT(0x29);
     packet(space_break, sizeof(space_break), 0); EXPECT(0xf0, 0x29);
-    PACKET(1, 1, 4, 4, 0x1c); EXPECT(0x1c);
-    PACKET(1, 1, 0x84, 4, 0xf0, 0x1c); EXPECT(0xf0, 0x1c);
-    PACKET(1, 1, 0x4f, 0x4f, 0xe0, 0x74); EXPECT(0xe0, 0x74);
-    PACKET(1, 1, 0xcf, 0x4f, 0xe0, 0xf0, 0x74); EXPECT(0xe0, 0xf0, 0x74);
-    PACKET(1, 1, 0x6c, 4, 0xe0, 0x14); EXPECT(0xe0, 0x14);
-    PACKET(1, 1, 0xec, 4, 0xe0, 0xf0, 0x14); EXPECT(0xe0, 0xf0, 0x14);
-    PACKET(1, 1, 0x46, 0x46, 0xe0, 0x12, 0xe0, 0x7c);
+    PACKET(1, 1, 4, 0x1c); EXPECT(0x1c);
+    assert(received_event == 4 && received_usage == 4);
+    PACKET(1, 1, 0x84, 0xf0, 0x1c); EXPECT(0xf0, 0x1c);
+    assert(received_event == 0x84 && received_usage == 4);
+    PACKET(1, 1, 0x69, 0x12); EXPECT(0x12);
+    assert(received_event == 0x69 && received_usage == 1);
+    PACKET(1, 1, 0xe9, 0xf0, 0x12); EXPECT(0xf0, 0x12);
+    assert(received_event == 0xe9 && received_usage == 1);
+    PACKET(1, 1, 0x4f, 0xe0, 0x74); EXPECT(0xe0, 0x74);
+    PACKET(1, 1, 0xcf, 0xe0, 0xf0, 0x74); EXPECT(0xe0, 0xf0, 0x74);
+    PACKET(1, 1, 0x6c, 0xe0, 0x14); EXPECT(0xe0, 0x14);
+    PACKET(1, 1, 0xec, 0xe0, 0xf0, 0x14); EXPECT(0xe0, 0xf0, 0x14);
+    assert(received_event == 0xec && received_usage == 4);
+    PACKET(1, 1, 0x46, 0xe0, 0x12, 0xe0, 0x7c);
     EXPECT(0xe0, 0x12, 0xe0, 0x7c);
-    PACKET(1, 1, 0xc6, 0x46, 0xe0, 0xf0, 0x7c, 0xe0, 0xf0, 0x12);
+    PACKET(1, 1, 0xc6, 0xe0, 0xf0, 0x7c, 0xe0, 0xf0, 0x12);
     EXPECT(0xe0, 0xf0, 0x7c, 0xe0, 0xf0, 0x12);
-    PACKET(1, 1, 0x48, 0x48, 0xe1, 0x14, 0x77, 0xe1, 0xf0, 0x14, 0xf0, 0x77);
+    PACKET(1, 1, 0x48, 0xe1, 0x14, 0x77, 0xe1, 0xf0, 0x14, 0xf0, 0x77);
     EXPECT(0xe1, 0x14, 0x77, 0xe1, 0xf0, 0x14, 0xf0, 0x77);
     // No PS/2 suffix for unmapped keys or Pause release.
-    PACKET(1, 1, 0xc8, 0x48); expect(NULL, 0);
+    PACKET(1, 1, 0xc8); expect(NULL, 0);
+    assert(received_event == 0xc8 && received_usage == 0x48);
+    PACKET(1, 1, 0x66); expect(NULL, 0);
+    assert(received_event == 0x66 && received_usage == 0x66);
     PACKET(1, 2, 1, 0xff, 0x01, 0); expect(NULL, 0);
     PACKET(1, 3, 0, 0x10, 0x80, 0x80, 0); expect(NULL, 0);
     PACKET(1, 0, 0, 0); expect(NULL, 0);
     // Reject a truncated prefix instead of changing interpretation of next key.
-    PACKET(1, 1, 0x4f, 0x4f, 0xe0); expect(NULL, 0);
-    assert(dropped_reports == 1);
+    PACKET(1, 1, 0x4f, 0xe0); expect(NULL, 0);
+    assert(received_event == -1 && dropped_reports == 1);
+    PACKET(1, 1, 0xcf, 0xe0, 0xf0); expect(NULL, 0);
+    assert(received_event == -1 && dropped_reports == 2);
 
     // The final byte can be drained before CS rises. Foreground finalizes it.
-    PACKET(1, 1, 5, 5, 0x32); EXPECT(0x32);
+    PACKET(1, 1, 5, 0x32); EXPECT(0x32);
     // New packet marker also finalizes the previous packet, without foreground.
-    PACKET(1, 1, 4, 4, 0x1c);
-    PACKET(1, 1, 0x84, 4, 0xf0, 0x1c);
+    PACKET(1, 1, 4, 0x1c);
+    PACKET(1, 1, 0x84, 0xf0, 0x1c);
     EXPECT(0x1c);
     EXPECT(0xf0, 0x1c);
 
     reset();
-    const uint8_t pause[] = {1, 1, 0x48, 0x48, 0xe1, 0x14, 0x77, 0xe1, 0xf0, 0x14, 0xf0, 0x77};
-    packet(pause, sizeof(pause), 0); // Too late: first four bytes overwritten.
+    const uint8_t pause[] = {1, 1, 0x48, 0xe1, 0x14, 0x77, 0xe1, 0xf0, 0x14, 0xf0, 0x77};
+    packet(pause, sizeof(pause), 0); // Too late: first three bytes overwritten.
     expect(NULL, 0);
     assert(dropped_reports == 1);
-    PACKET(1, 1, 4, 4, 0x1c); EXPECT(0x1c);
+    PACKET(1, 1, 4, 0x1c); EXPECT(0x1c);
     // Keep packets intact when the foreground queue fills.
     reset();
     for (unsigned int i = 0; i < QUEUE_SIZE; i++)
-        PACKET(1, 1, 4, 4, 0x1c);
+        PACKET(1, 1, 4, 0x1c);
     spi_hid_isr();
     assert(dropped_reports == 1);
     for (unsigned int i = 0; i < QUEUE_SIZE - 1; i++)
@@ -158,12 +172,13 @@ int main(void) {
     // Overwrite between head metadata and the consuming byte read: discard
     // that old marker, then recover at the next genuine packet boundary.
     reset();
-    const uint8_t print[] = {1, 1, 0x46, 0x46, 0xe0, 0x12, 0xe0, 0x7c};
+    // Fill the eight-byte FIFO with the start of a nine-byte Print Screen break.
+    const uint8_t print[] = {1, 1, 0xc6, 0xe0, 0xf0, 0x7c, 0xe0, 0xf0};
     packet(print, sizeof(print), 0);
     overwrite_on_read = 1;
     expect(NULL, 0);
     assert(dropped_reports == 1);
-    PACKET(1, 1, 4, 4, 0x1c); EXPECT(0x1c);
+    PACKET(1, 1, 4, 0x1c); EXPECT(0x1c);
     // Overwrite generation wrapping still invalidates a partial report.
     reset();
     hw_overruns = 0x7ffffffu;
@@ -172,12 +187,12 @@ int main(void) {
     byte(0xaa, 0, 0);
     expect(NULL, 0);
     assert(dropped_reports == 1 && hw_overruns == 0);
-    PACKET(1, 1, 4, 4, 0x1c); EXPECT(0x1c);
+    PACKET(1, 1, 4, 0x1c); EXPECT(0x1c);
     // Unsigned producer arithmetic survives the 32-bit count wrapping.
     reset();
     produced = UINT32_MAX - 1;
-    PACKET(1, 1, 4, 4, 0x1c); EXPECT(0x1c);
-    assert(produced == 3);
+    PACKET(1, 1, 4, 0x1c); EXPECT(0x1c);
+    assert(produced == 2);
     // Companion digital direction bits are reversed relative to core/USB.
     reset();
     const uint16_t mapped_bits[] = {8, 4, 2, 1, 16, 32, 64, 128};
@@ -206,7 +221,7 @@ int main(void) {
     assert(joy_writes[0] + joy_writes[1] == writes && dropped_reports == 3);
     // Joystick reports are applied even when the keyboard queue is full.
     for (unsigned int i = 0; i < QUEUE_SIZE; i++)
-        PACKET(1, 1, 4, 4, 0x1c);
+        PACKET(1, 1, 4, 0x1c);
     PACKET(1, 3, 1, 0x12, 0x80, 0x80, 0);
     spi_hid_isr();
     assert(joy_state[1] == 0x14);

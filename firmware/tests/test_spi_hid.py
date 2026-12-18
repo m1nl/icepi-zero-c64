@@ -40,13 +40,13 @@ class CompanionHIDTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assertIn("PASS", result.stdout)
                     if debug:
-                        self.assertIn("[spi] report len=5: 01 01 04 04 1c", result.stdout)
-                        self.assertIn("[spi] report len=5: 01 01 2c 2c 29", result.stdout)
-                        self.assertIn("[spi] report len=6: 01 01 ac 2c f0 29", result.stdout)
+                        self.assertIn("[spi] report len=4: 01 01 04 1c", result.stdout)
+                        self.assertIn("[spi] report len=4: 01 01 2c 29", result.stdout)
+                        self.assertIn("[spi] report len=5: 01 01 ac f0 29", result.stdout)
                         self.assertIn("[spi] report len=6: 01 02 01 ff 01 00", result.stdout)
-                        self.assertIn("[spi] report len=12: 01 01 48 48 e1 14 77 e1 f0 14 f0 77", result.stdout)
+                        self.assertIn("[spi] report len=11: 01 01 48 e1 14 77 e1 f0 14 f0 77", result.stdout)
                         self.assertIn("[spi] status=00 bytes=", result.stdout)
-                        self.assertIn("overruns=4 irq=0 dropped=1", result.stdout)
+                        self.assertIn("overruns=3 irq=0 dropped=1", result.stdout)
                     else:
                         self.assertNotIn("[spi]", result.stdout)
 

@@ -31,7 +31,8 @@
 #include "spi_hid.h"
 
 #define SRAM_FUNC __attribute__((section(".sramfunc"), noinline))
-#define REPORT_CAPACITY 12 /* Four header bytes + eight-byte Pause make. */
+#define KEYBOARD_HEADER_SIZE 3
+#define REPORT_CAPACITY (KEYBOARD_HEADER_SIZE + 8) /* Pause make is the longest sequence. */
 #define QUEUE_SIZE 32
 #define QUEUE_MASK (QUEUE_SIZE - 1)
 #define RECEIVING 2
@@ -167,7 +168,7 @@ static void SRAM_FUNC finish_report(void) {
 
     report_active = 0;
 
-    if (report_length < 4 || report_length > REPORT_CAPACITY || report[0] != 1)
+    if (report_length < KEYBOARD_HEADER_SIZE || report_length > REPORT_CAPACITY || report[0] != 1)
         return;
 
     if (report[1] == 3) {
@@ -193,15 +194,17 @@ static void SRAM_FUNC finish_report(void) {
         return;
     }
 
-    // ps2helper.c: target, command, legacy HID event, full HID usage,
-    // followed by the already translated PS/2 make/break sequence.
     if (report[1] != 1)
         return;
 
-    uint8_t length = report_length - 4;
+    // Companion kbd_tx sends 01 01 event followed directly by Set 2 bytes.
+    // Bit 7 means release. input.c expects modifier indices for codes 0x68..0x6f.
+    uint8_t code = report[2] & 0x7f;
+    uint8_t usage = (code >= 0x68 && code <= 0x6f) ? code - 0x68 : code;
+    uint8_t length = report_length - KEYBOARD_HEADER_SIZE;
     // Keep header-only releases (notably Pause) and unsupported usages too:
     // firmware needs their HID event even when the PS/2 suffix is empty.
-    if (length && !valid_sequence(report + 4, length)) {
+    if (length && !valid_sequence(report + KEYBOARD_HEADER_SIZE, length)) {
         dropped_reports++;
         return;
     }
@@ -216,10 +219,10 @@ static void SRAM_FUNC finish_report(void) {
 
     queue[head].length = length;
     queue[head].event = report[2];
-    queue[head].usage = report[3];
+    queue[head].usage = usage;
 
     for (uint8_t i = 0; i < length; i++)
-        queue[head].bytes[i] = report[4 + i];
+        queue[head].bytes[i] = report[KEYBOARD_HEADER_SIZE + i];
 
     __asm__ volatile("" ::: "memory");
     queue_head = next;

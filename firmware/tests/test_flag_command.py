@@ -10,7 +10,7 @@ class FlagCommandTest(unittest.TestCase):
         main = (firmware / 'main.c').read_text()
         # Exercise the actual command and register update without the SoC main loop.
         update = main[main.index('static void c64_flag('):main.index('static int c64_default_cart_load(')]
-        command = main[main.index('static void flag_cmd('):main.index('static void c64_init_cmd(')]
+        command = main[main.index('static void flag_cmd('):main.index('static void flags_cmd(')]
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / 'test.c'
             source.write_text('''#include <assert.h>
@@ -55,7 +55,7 @@ int main(void) {
     assert(flags & (1u << 9));
     uint32_t before = flags;
     unsigned int before_writes = writes, before_saves = saves;
-    const char *invalid_ids[] = {"", "-1", "+1", "15", "31", "32", "6x", "unknown",
+    const char *invalid_ids[] = {"", "-1", "+1", "16", "31", "32", "6x", "unknown",
                                  "999999999999999999999999999999"};
     for (unsigned int i = 0; i < sizeof(invalid_ids) / sizeof(invalid_ids[0]); i++)
         run(invalid_ids[i], "enable");

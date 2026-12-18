@@ -34,6 +34,7 @@
 #define FLAG_REU_PRESENT 12
 #define FLAG_C1541_ROM_EXT 13
 #define FLAG_IEC_MASTER_DISCONNECT 14
+#define FLAG_MOUSE_1351 15
 
 enum {
     COMMAND_HELP = 0,
@@ -86,7 +87,8 @@ const struct {
                  {"cart_present", 11, "Cartridge present [init recommended]"},
                  {"reu_present", 12, "4MiB REU present "},
                  {"c1541_rom_ext", 13, "Extended C1541 ROM (DolphinDOS) [init required]"},
-                 {"iec_master_disconnect", 14, "Disconnect C64 from IEC bus"}};
+                 {"iec_master_disconnect", 14, "Disconnect C64 from IEC bus"},
+                 {"mouse_1351", FLAG_MOUSE_1351, "1351 USB mouse on joystick A (follows port swap)"}};
 
 #define FLAG_DEFS_COUNT ((int)(sizeof(flag_defs) / sizeof(flag_defs[0])))
 
